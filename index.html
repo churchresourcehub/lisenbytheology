@@ -34,8 +34,14 @@
   #askBtn{position:absolute;top:14px;right:16px;background:var(--red);color:#fff;border:none;
     border-radius:999px;padding:8px 15px;font-size:13px;font-weight:600;cursor:pointer}
   #askBtn:hover{background:var(--red-dark)}
-  #stage{flex:1;min-height:0}
+  #stage{flex:1;min-height:0;position:relative;overflow:hidden}
   svg{width:100%;height:100%;display:block}
+  #svg{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+  #svg.dragging{cursor:grabbing}
+  .zoomctl{position:absolute;right:14px;bottom:14px;display:flex;flex-direction:column;gap:6px;z-index:2}
+  .zoomctl button{width:40px;height:40px;border-radius:12px;border:1px solid var(--rule);background:#fff;color:var(--navy);font-family:var(--sans);font-size:20px;font-weight:600;line-height:1;cursor:pointer;box-shadow:0 2px 10px rgba(43,50,71,.12);display:grid;place-items:center}
+  .zoomctl button.fit{font-size:11px;font-weight:600}
+  .zoomctl button:hover{background:var(--peri-wash)}
   .edge{stroke:var(--line);stroke-width:1.4;fill:none;opacity:.75;transition:.18s}
   .edge.up{stroke:var(--line-hi);stroke-width:2.4;opacity:1}
   .edge.down{stroke:var(--line-child);stroke-width:2.2;opacity:.95}
@@ -175,11 +181,10 @@
     #panel .inner, #readView{padding-left:20px;padding-right:20px}
   }
   @media(max-width:760px){
-    #left.view-theology #stage{display:none}
-    #left.view-theology #nodelist{display:block}
-    #left.view-theology .legend{display:none}
-    #left.view-theology.mapmode #stage{display:block}
-    #left.view-theology.mapmode #nodelist{display:none}
+    #left.view-theology.listmode #stage{display:none}
+    #left.view-theology.listmode #nodelist{display:block}
+    #left.view-theology.listmode .legend{display:none}
+    .legend{padding:8px 16px 2px;font-size:12px;gap:2px 12px}
     .maptoggle{display:inline-flex}
     header{padding:14px 16px 8px}
     header h1{font-size:22px}
@@ -206,7 +211,7 @@
       <div class="modebar">
         <button class="mbtn active" data-view="stack">Systematic Stack</button>
         <button class="mbtn" data-view="theology">Mind Map</button>
-        <button class="maptoggle" id="mapToggle">View as map</button>
+        <button class="maptoggle" id="mapToggle">View as list</button>
         <button id="askBtn">Ask Me Anything</button>
       </div>
     </header>
@@ -214,9 +219,9 @@
       <div><span class="sw" style="background:var(--found)"></span>Foundation</div>
       <div><span class="sw" style="background:var(--key)"></span>Keystone</div>
       <div><span class="sw" style="background:var(--branch)"></span>Branch</div>
-      <div class="hint">Hover a node to light its supports and what it feeds. On a phone, tap any doctrine in the list.</div>
+      <div class="hint">Hover or tap a doctrine to light what it rests on and what it feeds. Drag to move around the map, and pinch or use + and − to zoom.</div>
     </div>
-    <div id="stage"><svg id="svg" viewBox="0 0 1560 1080" preserveAspectRatio="xMidYMid meet"></svg></div>
+    <div id="stage"><svg id="svg" viewBox="0 0 1560 1080" preserveAspectRatio="xMidYMid meet"></svg><div class="zoomctl" aria-label="Map zoom"><button type="button" id="zIn" aria-label="Zoom in">+</button><button type="button" id="zOut" aria-label="Zoom out">−</button><button type="button" id="zFit" class="fit" aria-label="Fit the whole map">Fit</button></div></div>
     <div id="nodelist"></div>
     <div id="stack"></div>
     <div id="practice"></div>
@@ -590,6 +595,38 @@ for(const s in LOCI){const n=LOCI[s];const g=el('g',{'class':'node '+n.type});g.
   g.addEventListener('mouseenter',()=>hover(s));g.addEventListener('mouseleave',clearHover);
   g.addEventListener('click',()=>{showLocus(s);});
   svg.appendChild(g);nodeEls[s]=g;}
+// Mind Map pan and zoom: drag, pinch, wheel, and the +/−/Fit buttons.
+// Everything drawn so far moves into one group, transformed in viewBox units.
+const world=el('g',{id:'world'});
+while(svg.firstChild) world.appendChild(svg.firstChild);
+svg.appendChild(world);
+const MAP={s:1,tx:0,ty:0}, MINS=0.6, MAXS=8;
+function applyMap(){world.setAttribute('transform',`translate(${MAP.tx},${MAP.ty}) scale(${MAP.s})`);}
+function toSvg(cx,cy){const m=svg.getScreenCTM();if(!m)return {x:0,y:0};const p=new DOMPoint(cx,cy).matrixTransform(m.inverse());return {x:p.x,y:p.y};}
+function zoomAt(f,cx,cy){const p=toSvg(cx,cy);const ns=Math.min(MAXS,Math.max(MINS,MAP.s*f));const wx=(p.x-MAP.tx)/MAP.s,wy=(p.y-MAP.ty)/MAP.s;
+  MAP.s=ns;MAP.tx=p.x-wx*ns;MAP.ty=p.y-wy*ns;applyMap();}
+function zoomCenter(f){const r=svg.getBoundingClientRect();zoomAt(f,r.left+r.width/2,r.top+r.height/2);}
+function fitMap(){MAP.s=1;MAP.tx=0;MAP.ty=0;
+  // On a narrow screen the whole map is too small to read: open on its lower half, where the foundation sits.
+  const r=svg.getBoundingClientRect();
+  if(r.width&&r.width<760){const fitS=Math.min(r.width/1560,r.height/1080),coverS=r.height/1080;const k=Math.min(2.2,Math.max(1,coverS/fitS*0.62));
+    if(k>1){const cx=r.left+r.width/2,cy=r.top+r.height*0.78;MAP.s=1;applyMap();zoomAt(k,cx,cy);return;}}
+  applyMap();}
+const ptrs=new Map();let moved=0,lastPinch=0,suppressClick=false;
+svg.addEventListener('pointerdown',e=>{ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});moved=0;suppressClick=false;if(ptrs.size===2){const [a,b]=[...ptrs.values()];lastPinch=Math.hypot(a.x-b.x,a.y-b.y);}svg.classList.add('dragging');});
+window.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;const prev=ptrs.get(e.pointerId);const cur={x:e.clientX,y:e.clientY};ptrs.set(e.pointerId,cur);
+  if(ptrs.size===1){const a=toSvg(prev.x,prev.y),b=toSvg(cur.x,cur.y);MAP.tx+=b.x-a.x;MAP.ty+=b.y-a.y;moved+=Math.abs(cur.x-prev.x)+Math.abs(cur.y-prev.y);applyMap();}
+  else if(ptrs.size===2){const [p1,p2]=[...ptrs.values()];const d=Math.hypot(p1.x-p2.x,p1.y-p2.y);if(lastPinch>0)zoomAt(d/lastPinch,(p1.x+p2.x)/2,(p1.y+p2.y)/2);lastPinch=d;moved+=10;}
+  if(moved>6)suppressClick=true;});
+function endPtr(e){ptrs.delete(e.pointerId);if(ptrs.size<2)lastPinch=0;if(!ptrs.size)svg.classList.remove('dragging');}
+window.addEventListener('pointerup',endPtr);window.addEventListener('pointercancel',endPtr);
+svg.addEventListener('click',e=>{if(suppressClick){e.stopPropagation();e.preventDefault();suppressClick=false;}},true);
+svg.addEventListener('wheel',e=>{e.preventDefault();zoomAt(Math.exp(-e.deltaY*0.0015),e.clientX,e.clientY);},{passive:false});
+svg.addEventListener('dblclick',e=>{e.preventDefault();zoomAt(1.8,e.clientX,e.clientY);});
+document.getElementById('zIn').onclick=()=>zoomCenter(1.4);
+document.getElementById('zOut').onclick=()=>zoomCenter(1/1.4);
+document.getElementById('zFit').onclick=()=>{MAP.s=1;MAP.tx=0;MAP.ty=0;applyMap();};
+applyMap();
 function hover(s){const n=LOCI[s];const up=new Set(n.hangs_from||[]),down=new Set(n.leads_into||[]);
   for(const k in nodeEls)nodeEls[k].classList.toggle('dim',!(k===s||up.has(k)||down.has(k)));
   document.querySelectorAll('.edge').forEach(e=>{e.classList.remove('up','down');
@@ -808,13 +845,14 @@ function setView(v){
   leftEl.classList.add('view-'+v);
   if(v==='practice' && !practiceRendered){renderPractice();practiceRendered=true;}
   if(v==='stack' && !stackRendered){renderStack();stackRendered=true;}
+  if(v==='theology' && !listMode) requestAnimationFrame(fitMap);
   if(v==='sermons' && !sermonsRendered) renderSermons();
 }
 document.querySelectorAll('.mbtn[data-view]').forEach(b=>b.onclick=()=>setView(b.dataset.view));
 setView('stack');
-let mobileMap=false;
+let listMode=false;
 const mapToggle=document.getElementById('mapToggle');
-if(mapToggle) mapToggle.onclick=()=>{mobileMap=!mobileMap; leftEl.classList.toggle('mapmode',mobileMap); mapToggle.textContent=mobileMap?'View as list':'View as map';};
+if(mapToggle) mapToggle.onclick=()=>{listMode=!listMode; leftEl.classList.toggle('listmode',listMode); mapToggle.textContent=listMode?'View as map':'View as list'; if(!listMode) requestAnimationFrame(fitMap);};
 
 // The Sermons: a browsable library reading from the full corpus
 function showDoc(d){
