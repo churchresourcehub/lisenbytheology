@@ -200,7 +200,7 @@
       <button id="introToggle" type="button">Learn about this site</button>
       <div id="siteintro">
       <p id="subhead">This site was generated out of almost twenty years of my sermons, seminary work, ordination papers, Bible studies, and weekly notes. In the Mind-Map, the corpus was mapped onto twenty-three doctrines, each hanging by a visible line from the foundation it depends on. The Systematic Stack is the same theology laid out in an ordered flow similar to any other systematic.</p>
-      <p id="howto">None of this is offered as the definitive word. It is simply a real-world example of a pastor working out his theology in a visual, connected way. There is an AI assistant who can answer your questions from the full text of what was actually written and preached. In the side panel, you will find both the academic and plain-language versions, and you can follow the connections from one locus into the next, or simply ask the assistant a question about grace, about Scripture, or any other subject.</p>
+      <p id="howto">None of this is offered as the definitive word. It is simply a real-world example of a pastor working out his theology in a visual, connected way. There is an AI assistant who can answer your questions from the full text of what was actually written and preached. In the side panel, you will find both a full version and a short version, and you can follow the connections from one locus into the next, or simply ask the assistant a question about grace, about Scripture, or any other subject.</p>
       <p id="partof">This site is part of <a href="https://doingchurchtogether.org" style="color:inherit">Doing Church Together</a>, with the <a href="https://churchresourcehub.github.io/" style="color:inherit">Resource Hub</a> and <a href="https://theologycompare.vercel.app" style="color:inherit">Comparative Theology</a> alongside.</p>
       </div>
       <div class="modebar">
@@ -209,7 +209,6 @@
         <button class="maptoggle" id="mapToggle">View as map</button>
         <button id="askBtn">Ask Me Anything</button>
       </div>
-      <p class="plainnote">* Every doctrine also has a plain-language version. Open one and use the &ldquo;Plain language&rdquo; switch at the top of its page.</p>
     </header>
     <div class="legend">
       <div><span class="sw" style="background:var(--found)"></span>Foundation</div>
@@ -610,13 +609,13 @@ document.getElementById('askBtn').onclick=()=>{panel.classList.add('open');setMo
 
 function chip(slug,cls){const c=document.createElement('span');c.className='chip '+(cls||'');
   c.textContent=LOCI[slug]?(LOCI[slug].short||LOCI[slug].title):slug;c.onclick=()=>showLocus(slug);return c;}
-function bodyFor(s,m){ return (m==='plain') ? (PLAIN[s]||'<p><em>A plain-language version of this one is coming.</em></p>') : LOCI[s].html; }
+function bodyFor(s,m){ return (m==='plain') ? (PLAIN[s]||'<p><em>A short version of this one is coming.</em></p>') : LOCI[s].html; }
 function showLocus(s,mode){const n=LOCI[s];if(!n)return;setMode('read');panel.classList.add('open');
   for(const k in nodeEls)nodeEls[k].classList.toggle('sel',k===s);
   const m = mode || (plainDefault?'plain':'deep');
   const hasPlain = !!PLAIN[s];
   const up=(n.hangs_from||[]).filter(x=>LOCI[x]),down=(n.leads_into||[]).filter(x=>LOCI[x]);
-  const sw = hasPlain ? ('<div class="rmode"><button class="rmb'+(m==='deep'?' on':'')+'" data-m="deep">In depth</button><button class="rmb'+(m==='plain'?' on':'')+'" data-m="plain">Plain language</button></div>') : '';
+  const sw = hasPlain ? ('<div class="rmode"><button class="rmb'+(m==='deep'?' on':'')+'" data-m="deep">Full version</button><button class="rmb'+(m==='plain'?' on':'')+'" data-m="plain">Short version</button></div>') : '';
   readView.innerHTML='<h1 class="loctitle">'+n.title+'</h1>'+sw+
     (up.length?'<div class="chips"><span class="lab">Hangs from</span></div><div id="chu"></div>':'')+
     (down.length?'<div class="chips"><span class="lab">Leads into</span></div><div id="chd"></div>':'')+
@@ -773,7 +772,7 @@ let practiceRendered=false, stackRendered=false;
 const STACKLAB=["Revelation","God","Creation","Sin and Evil","Christ","Cross and Resurrection","Grace","Spirit, Church and Scripture","The Christian Life","Judgment","New Creation"];
 function renderStack(){
   const L='abcdefgh';
-  let html='<div id="stackhead">The whole theology in eleven claims, with the claims that sit under each one. Select a card to read it in depth or in plain language.</div>';
+  let html='<div id="stackhead">The whole theology in eleven claims, with the claims that sit under each one. Select a card to read the full version or the short version.</div>';
   STACK.forEach((lv,i)=>{
     html+='<section class="slevel" data-i="'+i+'" tabindex="0" role="button"><div class="snum">'+(i+1)+'</div><div><div class="slab">'+esc(STACKLAB[i])+'</div><h2>'+esc(lv[0])+'</h2><ol>'+lv[1].map((t,j)=>'<li><span class="slet">'+L[j]+'.</span><span>'+esc(t)+'</span></li>').join('')+'</ol></div></section>';
   });
@@ -786,7 +785,7 @@ function showStack(i,mode){
   for(const k in nodeEls) nodeEls[k].classList.remove('sel');
   document.querySelectorAll('.slevel').forEach(c=>c.classList.toggle('sel',+c.dataset.i===i));
   const m = mode || (plainDefault?'plain':'deep');
-  const sw='<div class="rmode"><button class="rmb'+(m==='deep'?' on':'')+'" data-m="deep">In depth</button><button class="rmb'+(m==='plain'?' on':'')+'" data-m="plain">Plain language</button></div>';
+  const sw='<div class="rmode"><button class="rmb'+(m==='deep'?' on':'')+'" data-m="deep">Full version</button><button class="rmb'+(m==='plain'?' on':'')+'" data-m="plain">Short version</button></div>';
   const rel=(x.loci||[]).filter(s=>LOCI[s]);
   readView.innerHTML='<div class="slab">'+esc(STACKLAB[i])+'</div><h1 class="loctitle">'+(i+1)+'. '+esc(lv[0])+'</h1>'+sw+
     ((x.up||[]).length?'<div class="chips"><span class="lab">Rests on</span></div><div id="chsu"></div>':'')+
