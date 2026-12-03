@@ -569,13 +569,13 @@ document.getElementById('askBtn').onclick=()=>{panel.classList.add('open');setMo
 
 function chip(slug,cls){const c=document.createElement('span');c.className='chip '+(cls||'');
   c.textContent=LOCI[slug]?(LOCI[slug].short||LOCI[slug].title):slug;c.onclick=()=>showLocus(slug);return c;}
-function bodyFor(s,m){ return (m==='plain') ? (PLAIN[s]||'<p><em>A plain-language version of this one is coming.</em></p>') : LOCI[s].html; }
+function bodyFor(s,m){ return (m==='plain') ? (PLAIN[s]||'<p><em>A short version of this one is coming.</em></p>') : LOCI[s].html; }
 function showLocus(s,mode){const n=LOCI[s];if(!n)return;setMode('read');panel.classList.add('open');
   for(const k in nodeEls)nodeEls[k].classList.toggle('sel',k===s);
   const m = mode || (plainDefault?'plain':'deep');
   const hasPlain = !!PLAIN[s];
   const up=(n.hangs_from||[]).filter(x=>LOCI[x]),down=(n.leads_into||[]).filter(x=>LOCI[x]);
-  const sw = hasPlain ? ('<div class="rmode"><button class="rmb'+(m==='deep'?' on':'')+'" data-m="deep">In depth</button><button class="rmb'+(m==='plain'?' on':'')+'" data-m="plain">Plain language</button></div>') : '';
+  const sw = hasPlain ? ('<div class="rmode"><button class="rmb'+(m==='deep'?' on':'')+'" data-m="deep">Full version</button><button class="rmb'+(m==='plain'?' on':'')+'" data-m="plain">Short version</button></div>') : '';
   readView.innerHTML='<h1 class="loctitle">'+n.title+'</h1>'+sw+
     (up.length?'<div class="chips"><span class="lab">Hangs from</span></div><div id="chu"></div>':'')+
     (down.length?'<div class="chips"><span class="lab">Leads into</span></div><div id="chd"></div>':'')+
