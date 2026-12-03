@@ -140,13 +140,12 @@
   .rmb{background:#fff;border:none;padding:5px 13px;font-size:12px;font-weight:600;color:var(--muted);cursor:pointer}
   .rmb.on{background:var(--navy);color:#fff}
   .plainnote{font-size:12px;color:var(--muted);margin:9px 0 0;line-height:1.5}
-  .maptoggle{background:#fff;border:1px solid var(--navy);border-radius:999px;padding:7px 14px;font-size:13px;font-weight:600;color:var(--navy);cursor:pointer;display:none}
   #sermons{display:none;flex:1;min-height:0;overflow-y:auto;padding:4px 22px 44px}
   #left.view-practice #stage, #left.view-practice #nodelist, #left.view-practice .legend, #left.view-practice .plainnote,
   #left.view-sermons #stage, #left.view-sermons #nodelist, #left.view-sermons .legend, #left.view-sermons .plainnote{display:none!important}
   #left.view-practice #practice{display:block}
   #stack{display:none;flex:1;min-height:0;overflow-y:auto;padding:4px 22px 44px}
-  #left.view-stack #stage, #left.view-stack #nodelist, #left.view-stack .legend, #left.view-stack .plainnote, #left.view-stack .maptoggle{display:none!important}
+  #left.view-stack #stage, #left.view-stack #nodelist, #left.view-stack .legend, #left.view-stack .plainnote{display:none!important}
   #left.view-stack #stack{display:block}
   #stackhead{margin:0 auto;padding:12px 0 6px;font-size:12.5px;color:var(--muted);line-height:1.5;max-width:760px}
   .slevel{display:flex;gap:16px;background:#fff;border:1px solid var(--rule);border-radius:14px;padding:16px 18px;margin:0 auto 10px;max-width:760px;box-shadow:var(--shadow)}
@@ -185,14 +184,15 @@
     #left.view-theology.listmode #nodelist{display:block}
     #left.view-theology.listmode .legend{display:none}
     .legend{padding:8px 16px 2px;font-size:12px;gap:2px 12px}
-    .maptoggle{display:inline-flex}
     header{padding:14px 16px 8px}
     header h1{font-size:22px}
     header p#subhead{font-size:12.5px}
     #siteintro{display:none}
     #siteintro.open{display:block}
     #introToggle{display:inline-block}
-    .modebar{margin-top:9px;flex-wrap:wrap}
+    .modebar{margin-top:10px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .modebar .mbtn,.modebar #askBtn,.modebar #introToggle{display:block;width:100%;margin:0;height:40px;padding:0 10px;font-size:13.5px;text-align:center;white-space:nowrap;box-shadow:none;border-radius:999px}
+    .modebar #introToggle{border:1px solid var(--rule);color:var(--muted);background:#fff;font-weight:600}
   }
   @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
@@ -202,7 +202,6 @@
   <div id="left" class="view-stack">
     <header>
       <h1>Working It Out</h1>
-      <button id="introToggle" type="button">Learn about this site</button>
       <div id="siteintro">
       <p id="subhead">This site was generated out of almost twenty years of my sermons, seminary work, ordination papers, Bible studies, and weekly notes. In the Mind-Map, the corpus was mapped onto twenty-three doctrines, each hanging by a visible line from the foundation it depends on. The Systematic Stack is the same theology laid out in an ordered flow similar to any other systematic.</p>
       <p id="howto">None of this is offered as the definitive word. It is simply a real-world example of a pastor working out his theology in a visual, connected way. There is an AI assistant who can answer your questions from the full text of what was actually written and preached. In the side panel, you will find both a full version and a short version, and you can follow the connections from one locus into the next, or simply ask the assistant a question about grace, about Scripture, or any other subject.</p>
@@ -211,8 +210,8 @@
       <div class="modebar">
         <button class="mbtn active" data-view="stack">Systematic Stack</button>
         <button class="mbtn" data-view="theology">Mind Map</button>
-        <button class="maptoggle" id="mapToggle">View as list</button>
         <button id="askBtn">Ask Me Anything</button>
+        <button id="introToggle" type="button">About this site</button>
       </div>
     </header>
     <div class="legend">
@@ -845,14 +844,11 @@ function setView(v){
   leftEl.classList.add('view-'+v);
   if(v==='practice' && !practiceRendered){renderPractice();practiceRendered=true;}
   if(v==='stack' && !stackRendered){renderStack();stackRendered=true;}
-  if(v==='theology' && !listMode) requestAnimationFrame(fitMap);
+  if(v==='theology') requestAnimationFrame(fitMap);
   if(v==='sermons' && !sermonsRendered) renderSermons();
 }
 document.querySelectorAll('.mbtn[data-view]').forEach(b=>b.onclick=()=>setView(b.dataset.view));
 setView('stack');
-let listMode=false;
-const mapToggle=document.getElementById('mapToggle');
-if(mapToggle) mapToggle.onclick=()=>{listMode=!listMode; leftEl.classList.toggle('listmode',listMode); mapToggle.textContent=listMode?'View as map':'View as list'; if(!listMode) requestAnimationFrame(fitMap);};
 
 // The Sermons: a browsable library reading from the full corpus
 function showDoc(d){
@@ -965,7 +961,7 @@ var introToggle=document.getElementById('introToggle');
 if(introToggle){introToggle.addEventListener('click',function(){
   var si=document.getElementById('siteintro');
   var open=si.classList.toggle('open');
-  introToggle.textContent=open?'Hide':'Learn about this site';
+  introToggle.textContent=open?'Hide about':'About this site';
 });}
 </script>
 </body>
